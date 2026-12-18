@@ -38,9 +38,9 @@ const tts = createTtsHandler({
 })
 const lookup = createLookupHandler()
 
-/** Run the API handlers one after the other. */
+/** Run the API handlers one after the other. Sync goes last: it answers unknown /api/ paths. */
 function api(req, res, next) {
-  sync(req, res, (error) => {
+  lookup(req, res, (error) => {
     if (error) {
       next(error)
       return
@@ -50,7 +50,7 @@ function api(req, res, next) {
         next(error2)
         return
       }
-      lookup(req, res, next)
+      sync(req, res, next)
     })
   })
 }
@@ -180,7 +180,13 @@ if (!existsSync(join(distDir, 'index.html'))) {
 
 let server
 if (certFile && keyFile) {
-  const [cert, key] = await Promise.all([readFile(certFile), readFile(keyFile)])
+  let cert, key
+  try {
+    ;[cert, key] = await Promise.all([readFile(certFile), readFile(keyFile)])
+  } catch (error) {
+    console.error(`Cannot read TLS_CERT or TLS_KEY: ${error instanceof Error ? error.message : error}`)
+    process.exit(1)
+  }
   server = createHttpsServer({ cert, key }, requestHandler)
 } else {
   server = createServer(requestHandler)

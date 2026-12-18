@@ -1,0 +1,21 @@
+# Render blueprint: one web service with HTTPS and a disk for the database.
+# Render dashboard: New > Blueprint > pick this repo. Set the optional voice keys in the dashboard.
+services:
+  - type: web
+    name: dutch-vocab-notebook
+    runtime: node
+    plan: starter
+    region: frankfurt
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATA_DIR
+        value: /data
+    disk:
+      name: notebook-data
+      mountPath: /data
+      sizeGB: 1
